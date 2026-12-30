@@ -1,8 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- JellyfinVersion et TargetFramework sont fournis par install.sh selon le serveur détecté. -->
+  <!-- JellyfinVersion et JellyfinFramework sont fournis par scripts/build.sh. -->
   <PropertyGroup>
     <JellyfinVersion Condition="'$(JellyfinVersion)' == ''">12.4.0</JellyfinVersion>
-    <TargetFramework Condition="'$(TargetFramework)' == ''">net10.0</TargetFramework>
+    <JellyfinFramework Condition="'$(JellyfinFramework)' == ''">net10.0</JellyfinFramework>
+    <TargetFramework>$(JellyfinFramework)</TargetFramework>
     <AssemblyName>Jellyfin.Plugin.EpisodeNaming</AssemblyName>
     <RootNamespace>Jellyfin.Plugin.EpisodeNaming</RootNamespace>
     <Version>1.0.0.0</Version>
