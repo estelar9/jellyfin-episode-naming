@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Télécharger des séries</title>
+<style>
+body{margin:0;background:#101010;color:#eee;font:16px/1.5 system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:16px}
+h1{font-size:1.4rem}
+input{box-sizing:border-box;width:100%;padding:12px;border:1px solid #555;border-radius:6px;background:#1c1c1c;color:inherit;font:inherit}
+details{border-bottom:1px solid #333}
+summary{padding:14px 0;cursor:pointer}
+a{display:block;padding:12px;margin:0 0 8px;border-radius:6px;background:#26343d;color:#8fd3f4;text-decoration:none}
+</style></head><body><main>
+<h1>Télécharger des séries</h1>
+<p id="msg">Chargement…</p>
+<input id="q" type="search" placeholder="Rechercher une série" aria-label="Rechercher une série" hidden>
+<div id="list"></div>
+</main><script>
+(async () => {
+  const msg = document.getElementById('msg'), q = document.getElementById('q'), list = document.getElementById('list');
+  let s;
+  try { s = JSON.parse(localStorage.getItem('jellyfin_credentials')).Servers.filter(x => x.AccessToken).sort((a, b) => (b.DateLastAccessed || 0) - (a.DateLastAccessed || 0))[0]; } catch { /* non connecté */ }
+  if (!s) { msg.textContent = 'Connecte-toi d’abord à Jellyfin dans ce navigateur, puis recharge cette page.'; return; }
+  const get = async (path, params) => {
+    const r = await fetch(path + '?' + new URLSearchParams({ userId: s.UserId, ...params }), { headers: { Authorization: `MediaBrowser Token="${s.AccessToken}"` } });
+    if (!r.ok) throw new Error(r.status);
+    return (await r.json()).Items;
+  };
+  const link = (id, text) => {
+    const a = document.createElement('a');
+    a.href = `EpisodeNaming/Zip/${id}?ApiKey=${encodeURIComponent(s.AccessToken)}`;
+    a.textContent = text;
+    return a;
+  };
+  try {
+    const series = await get('Items', { includeItemTypes: 'Series', recursive: true, sortBy: 'SortName' });
+    msg.textContent = series.length ? 'Choisis une série, puis une saison. Le ZIP contient les dossiers et les épisodes numérotés.' : 'Aucune série trouvée.';
+    q.hidden = !series.length;
+    for (const it of series) {
+      const d = document.createElement('details'), t = document.createElement('summary');
+      t.textContent = it.Name; d.append(t);
+      d.addEventListener('toggle', async () => {
+        if (!d.open || d.dataset.done) return;
+        d.dataset.done = 1;
+        try {
+          const seasons = await get(`Shows/${it.Id}/Seasons`, { isMissing: false });
+          d.append(link(it.Id, 'Série complète (ZIP)'), ...seasons.map(x => link(x.Id, x.Name + ' (ZIP)')));
+        } catch { delete d.dataset.done; d.open = false; msg.textContent = 'Impossible de charger les saisons. Réessaie.'; }
+      });
+      list.append(d);
+    }
+    q.addEventListener('input', () => { const v = q.value.toLowerCase(); for (const d of list.children) d.hidden = !d.firstChild.textContent.toLowerCase().includes(v); });
+  } catch (e) { msg.textContent = e.message === '401' ? 'Session expirée : reconnecte-toi à Jellyfin, puis recharge cette page.' : 'Impossible de charger les séries.'; }
+})();
+</script></body></html>

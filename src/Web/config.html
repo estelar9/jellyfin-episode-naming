@@ -1,0 +1,45 @@
+<div id="EpisodeNamingConfig" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-checkbox">
+  <div data-role="content"><div class="content-primary">
+    <h1>Episode Naming</h1>
+    <p>Téléchargement d'une saison ou d'une série complète en ZIP : <a class="button-link" id="enLink" is="emby-linkbutton" target="_blank">ouvrir la page</a></p>
+    <form>
+      <div class="inputContainer">
+        <input is="emby-input" id="enFile" type="text" label="Nom du fichier" required />
+        <div class="fieldDescription">Champs : {series} {season:00} {episode:00} {title} {year} {original}. L'extension est ajoutée automatiquement.</div>
+      </div>
+      <div class="inputContainer">
+        <input is="emby-input" id="enFolder" type="text" label="Dossiers dans les ZIP" />
+        <div class="fieldDescription">Séparés par « / ». Vide : tout à la racine.</div>
+      </div>
+      <label class="checkboxContainer"><input is="emby-checkbox" type="checkbox" id="enRename" /><span>Renommer les épisodes téléchargés un par un</span></label>
+      <label class="checkboxContainer"><input is="emby-checkbox" type="checkbox" id="enAndroid" /><span>Renommer aussi dans l'application Android officielle</span></label>
+      <button is="emby-button" type="submit" class="raised button-submit block"><span>Enregistrer</span></button>
+    </form>
+  </div></div>
+  <script>
+    (function () {
+      const id = '6f0d3c52-2f5e-4b0c-9a43-9e1f7f5b8c21';
+      const page = document.querySelector('#EpisodeNamingConfig');
+      const $ = s => page.querySelector(s);
+      page.addEventListener('pageshow', async () => {
+        Dashboard.showLoadingMsg();
+        $('#enLink').href = ApiClient.getUrl('EpisodeNaming');
+        const c = await ApiClient.getPluginConfiguration(id);
+        $('#enFile').value = c.FileTemplate;
+        $('#enFolder').value = c.FolderTemplate || '';
+        $('#enRename').checked = c.RenameDownloads;
+        $('#enAndroid').checked = c.RenameForAndroid;
+        Dashboard.hideLoadingMsg();
+      });
+      $('form').addEventListener('submit', async e => {
+        e.preventDefault();
+        const c = await ApiClient.getPluginConfiguration(id);
+        c.FileTemplate = $('#enFile').value;
+        c.FolderTemplate = $('#enFolder').value;
+        c.RenameDownloads = $('#enRename').checked;
+        c.RenameForAndroid = $('#enAndroid').checked;
+        Dashboard.processPluginConfigurationUpdateResult(await ApiClient.updatePluginConfiguration(id, c));
+      });
+    })();
+  </script>
+</div>
